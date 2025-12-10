@@ -1,0 +1,417 @@
+{
+  "name": "Clientes potenciales",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Más información",
+        "formDescription": "Si tienes algún requisito o quieres ver algo en especial sobre el curso, avísanos. ",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nombre",
+              "placeholder": "Nombre",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "Email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Teléfono",
+              "placeholder": "5511223344"
+            },
+            {
+              "fieldLabel": "Mensaje",
+              "fieldType": "textarea",
+              "placeholder": "Mensaje",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        -192,
+        -96
+      ],
+      "id": "b4bd852c-6c41-4797-b47c-4b0053aeed17",
+      "name": "On form submission",
+      "webhookId": "ff051d48-ddab-4e3c-bcb3-c659b480bdcc"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "results = []\n\nname = _input.first().json.Nombre\nemail = _input.first().json.Email\nmessage = _input.first().json.Mensaje\n\nclean_name = \" \".join(name.split())\nclean_email = email.strip().lower()\ntext = message.lower()\n\nscore = 0 \n\nif \"urgente\" in text or \"lo antes posible\" in text:\n  score += 50\n\nif \"asesoría\" in text or \"curso\" in text:\n  score += 30\n\nif len(text) > 120:\n  score += 20\n\nif score >= 70:\n  level = \"caliente\"\nelif score >=40:\n  level = \"medio\"\nelse: \n  level = \"frio\"\n\nresults.append({\n  \"json\": {\n     \"name\": clean_name,\n     \"email\": clean_email,\n     \"message\": message,\n     \"score\": score,\n     \"level\": level\n  }\n})\n\n\nreturn results"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        -96
+      ],
+      "id": "8bf4434c-46ab-4657-b9e0-c5177ed8e29c",
+      "name": "Code in Python (Beta)"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.level }}",
+                    "rightValue": "caliente",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "09385d9c-14ea-47ea-8cd9-3779a00d416c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cb188129-5d73-44b3-986c-b57c83811eb6",
+                    "leftValue": "={{ $json.level }}",
+                    "rightValue": "caliente",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        224,
+        -96
+      ],
+      "id": "20fab93a-35b5-486b-b0c9-4f8fd3904de9",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1L0WS44TzyKVeiV05WXFG-b1BqBWoVjZ9zR_g73TAPnQ",
+          "mode": "list",
+          "cachedResultName": "Clientes potenciales",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L0WS44TzyKVeiV05WXFG-b1BqBWoVjZ9zR_g73TAPnQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Clientes potenciales",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L0WS44TzyKVeiV05WXFG-b1BqBWoVjZ9zR_g73TAPnQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $json.email }}",
+            "Nombre": "={{ $json.name }}",
+            "Score": "={{ $json.score }}",
+            "Nivel": "={{ $json.level }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "Nombre",
+              "displayName": "Nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nivel",
+              "displayName": "Nivel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        -240
+      ],
+      "id": "6229d839-be09-4f5e-abda-058e52325b7e",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "EDbxCCwUC1qaJME2",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1L0WS44TzyKVeiV05WXFG-b1BqBWoVjZ9zR_g73TAPnQ",
+          "mode": "list",
+          "cachedResultName": "Clientes potenciales",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L0WS44TzyKVeiV05WXFG-b1BqBWoVjZ9zR_g73TAPnQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 838452459,
+          "mode": "list",
+          "cachedResultName": "Posibles clientes",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L0WS44TzyKVeiV05WXFG-b1BqBWoVjZ9zR_g73TAPnQ/edit#gid=838452459"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $json.email }}",
+            "Nombre": "={{ $json.name }}",
+            "Score": "={{ $json.score }}",
+            "Nivel": "={{ $json.level }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "Nombre",
+              "displayName": "Nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nivel",
+              "displayName": "Nivel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        -32
+      ],
+      "id": "eb2db67b-11e0-4ab7-9990-55a1176cb6d1",
+      "name": "Append or update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "EDbxCCwUC1qaJME2",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "cuellardevelopment@gmail.com",
+        "subject": "Cliente potencial",
+        "message": "=<h1>Nuevo cliente potencial</h1>\n\nEncontramos un cliente potencial aquí sus datos: \n\nNombre: {{ $json.Nombre }} <br/>\nEmail: {{ $json.Email }} <br/>\nScore: {{ $json.Score }} <br/>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        752,
+        -240
+      ],
+      "id": "19bab3e7-ad12-405d-918d-d3630f7f92bd",
+      "name": "Send a message",
+      "webhookId": "72544290-e90b-4aed-aab5-ba9ab2fd4dfe",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "IVfqYYOst9HBW508",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "ricardo@ricardocuellar.dev",
+        "subject": "Cliente potencial",
+        "message": "=<h1>Nuevo posible cliente</h1>\n\nEncontramos un posible cliente aquí sus datos: \n\nNombre: {{ $json.Nombre }} <br/>\nEmail: {{ $json.Email }} <br/>\nScore: {{ $json.Score }} <br/>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        768,
+        -16
+      ],
+      "id": "03dce84a-32ef-406e-97df-bfee79b49b7d",
+      "name": "Send a message1",
+      "webhookId": "72544290-e90b-4aed-aab5-ba9ab2fd4dfe",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "IVfqYYOst9HBW508",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Code in Python (Beta)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python (Beta)": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append or update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "afbebcfa-8623-4ed0-b780-82371ac23d5b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "392457516b67fee8cf106e661bab1c4585dab24a2825a6f02838bdf57249ee4b"
+  },
+  "id": "GvVyV2FCz0o0YZ20",
+  "tags": []
+}
