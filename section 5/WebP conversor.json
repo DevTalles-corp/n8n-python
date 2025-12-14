@@ -1,0 +1,312 @@
+{
+  "name": "WebP conversor",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "11ncSHx2gY9Vuc6fhWU4hUnl3GUhdDzjS",
+          "mode": "list",
+          "cachedResultName": "imagenes-originales",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/11ncSHx2gY9Vuc6fhWU4hUnl3GUhdDzjS"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        -16
+      ],
+      "id": "03b07703-54d8-4037-a00c-e2ed2000825a",
+      "name": "Google Drive - Cargar imágenes",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "hPqeC5A3LJLUfcOJ",
+          "name": "Google Drive - Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4dbe13d-da98-4c86-a22d-b376f7e9beff",
+              "leftValue": "={{ $json.mimeType }}",
+              "rightValue": "image",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "a2a65688-193e-4f5c-8801-b46fdc59feb5",
+              "leftValue": "={{ $json.name }}",
+              "rightValue": ".webp",
+              "operator": {
+                "type": "string",
+                "operation": "notEndsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        -16
+      ],
+      "id": "f7b15718-097c-4adc-9f9d-d15749b8df8b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        48,
+        -112
+      ],
+      "id": "5e4c6983-fee3-40ac-ba13-d9ad7683cdd0",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "hPqeC5A3LJLUfcOJ",
+          "name": "Google Drive - Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/convert-webp",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "optimized"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        256,
+        -112
+      ],
+      "id": "0dc43a35-21e8-44f3-bf6d-5a4fed8392d1",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "optimized",
+        "name": "={{ $json[\"name\"].split('.').slice(0,-1).join('.') + '.webp' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1dz_miXCiEP02Lzr1Ud2ySfBL4PpsvdVb",
+          "mode": "list",
+          "cachedResultName": "imagenes-optimizadas",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1dz_miXCiEP02Lzr1Ud2ySfBL4PpsvdVb"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        464,
+        -112
+      ],
+      "id": "cfb5f9c0-fbcc-4f15-b866-bbeab6e1060a",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "hPqeC5A3LJLUfcOJ",
+          "name": "Google Drive - Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Google Drive - Cargar imágenes').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        672,
+        -112
+      ],
+      "id": "e78b0e76-c2f5-4d2a-8ce3-1b06d8abe648",
+      "name": "Delete a file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "hPqeC5A3LJLUfcOJ",
+          "name": "Google Drive - Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "move",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Google Drive - Cargar imágenes').item.json.id }}",
+          "mode": "id"
+        },
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1PMXLtKvaTzQr1UQnLZVGhyVFX7i53iqg",
+          "mode": "list",
+          "cachedResultName": "otros archivos",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1PMXLtKvaTzQr1UQnLZVGhyVFX7i53iqg"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        48,
+        96
+      ],
+      "id": "0b2e075e-2ac0-4350-9645-e5b46d850280",
+      "name": "Mover archivos que no sean imágenes",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "hPqeC5A3LJLUfcOJ",
+          "name": "Google Drive - Credentials"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive - Cargar imágenes": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mover archivos que no sean imágenes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Delete a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f193ab37-5b3f-470c-b549-79fe7b5119ec",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "392457516b67fee8cf106e661bab1c4585dab24a2825a6f02838bdf57249ee4b"
+  },
+  "id": "DasDtJeZvl00Ejsc",
+  "tags": []
+}
