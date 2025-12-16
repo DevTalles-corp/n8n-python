@@ -1,0 +1,213 @@
+{
+  "name": "Email Detox",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -256,
+        -32
+      ],
+      "id": "e206052c-c6f0-40f1-93cd-6c706d28bd71",
+      "name": "Correo - CuellarDevelopment",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "IVfqYYOst9HBW508",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/email/detox",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "subject",
+              "value": "={{ $json.subject }}"
+            },
+            {
+              "name": "sender",
+              "value": "={{ $json.from.value[0].address }}"
+            },
+            {
+              "name": "date",
+              "value": "={{ $json.date }}"
+            },
+            {
+              "name": "body_html",
+              "value": "={{ $json.html }}"
+            },
+            {
+              "name": "max_bullets",
+              "value": "5"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -48,
+        -32
+      ],
+      "id": "a43f6902-877a-4187-99ab-8d436cdc6cad",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=Se ha recibido un nuevo correo de:  {{ $json.sender }}\n\nAsunto: {{ $json.subject }}\n\nEl día: {{ $json.date }}\n\nPrioridad:‼️⚠️ {{ $json.priority }}⚠️‼️\n\nResumen: \n{{ $json.summary.map(item=>`• ${item}`).join('\\n') }}\n\nLos puntos a revisar son: \n{{ $json.action_items.map(item=>`• ${item}`).join('\\n') }}\n\nLista de enlaces: \n{{ $json.links.map(item=>`• ${item}`).join('\\n') }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        432,
+        -128
+      ],
+      "id": "5e760551-c1c6-40dc-9a14-6aed1ba32984",
+      "name": "Discord",
+      "webhookId": "adabd5c3-5676-4425-abbe-9bcaadfe195f",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "PULarcc3DPJa79De",
+          "name": "Discord Webhook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "535ea86f-61f1-44c1-8ca7-0425445845b5",
+              "leftValue": "={{ $json.priority }}",
+              "rightValue": "high",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "2bc5eca3-eafd-4d2c-ac52-8c4fa694c8ef",
+              "leftValue": "={{ $json.priority }}",
+              "rightValue": "medium",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        -32
+      ],
+      "id": "31df4eab-f732-4134-a512-bcf4aff7d6f4",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=Se ha recibido un nuevo correo de:  {{ $json.sender }}\n\nEl día: {{ $json.date }}\n\nPrioridad:☑️{{ $json.priority }}☑️\n\nResumen: \n{{ $json.summary.map(item=>`• ${item}`).join('\\n') }}\n\nLos puntos a revisar son: \n{{ $json.action_items.map(item=>`• ${item}`).join('\\n') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        432,
+        64
+      ],
+      "id": "39c5a925-70bd-413c-b523-2d4b036ed342",
+      "name": "Discord1",
+      "webhookId": "adabd5c3-5676-4425-abbe-9bcaadfe195f",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "PULarcc3DPJa79De",
+          "name": "Discord Webhook account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Correo - CuellarDevelopment": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Discord1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "67a2d8a2-be12-4005-864d-3f50907d955a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "392457516b67fee8cf106e661bab1c4585dab24a2825a6f02838bdf57249ee4b"
+  },
+  "id": "WTn8OPWKFqej9hcj",
+  "tags": []
+}
