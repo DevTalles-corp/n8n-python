@@ -1,0 +1,280 @@
+{
+  "name": "Duplicate Detector",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -240
+      ],
+      "id": "ce8503c4-f281-4c79-991b-80253da6ccf8",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "command": "ls /files/*"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        -32
+      ],
+      "id": "ab378226-31a3-4d37-a86c-4289859ed37d",
+      "name": "Execute Command"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "HOST_BASE = \"/Users/ricardocuellar/Desktop/n8n-demo/files\"\n# /Users/ricardocuellar/Desktop/n8n-demo/files/django-logo-negative.png\nCONTAINER_DIR = \"/files\"\n\nstdout = items[0][\"json\"].get(\"stdout\",\"\")\nnames = [line.strip() for line in stdout.splitlines() if line.strip()] #[archivo1, archivo2, ...]\n\nfiles = []\n\nfor name in names:\n  cpath = f\"{CONTAINER_DIR}/{name}\"\n  hpath = cpath.replace(\"/files\", HOST_BASE, 1)\n  files.append({\"path\": hpath})\n\nreturn [{\"json\": {\"files\": files}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        -32
+      ],
+      "id": "7afaa327-15b8-4cd7-926a-0aeda2c71ba1",
+      "name": "Convertir rutas del contenedor a rutas del host"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ccc1bf38-c518-4cb1-bf63-259a5d9e6b57",
+              "leftValue": "={{ $json.duplicates_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        -32
+      ],
+      "id": "612bc6dc-550d-48b0-bf66-3b3e8215faeb",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "out = []\n\nfor group in items[0][\"json\"].get(\"duplicates\", []):\n  for path in group.get(\"duplicates\", []):\n    out.append({\"json\": {\"host_path\": path}})\n\nreturn out"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        -112
+      ],
+      "id": "b40ab4ff-7c8e-41e4-aa86-b466ca663fca",
+      "name": "Crear una lista plana de duplicados"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/duplicates",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "files",
+              "value": "={{ $json.files }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        320,
+        -32
+      ],
+      "id": "26ec11fa-d166-46c4-a0bc-d5ee17618354",
+      "name": "Obtener duplicados"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "HOST_BASE = \"/Users/ricardocuellar/Desktop/n8n-demo\"\nCONTAINER_BASE = \"/files\"\n\nout = []\n\nfor item in items:\n  hpath = item[\"json\"][\"host_path\"]\n  cpath = hpath.replace(HOST_BASE, CONTAINER_BASE, 1)\n  out.append({\"json\": {\"container_path\": cpath}})\n\nreturn out"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -112
+      ],
+      "id": "b9c0035c-1fc5-4a00-ad17-36e218804e90",
+      "name": "Convertir de host path a container path"
+    },
+    {
+      "parameters": {
+        "command": "rm -f /files/Duplicates/*"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        -112
+      ],
+      "id": "34ca0f64-b801-4e7d-accc-916ba7f01019",
+      "name": "Eliminar archivo duplicados"
+    },
+    {
+      "parameters": {
+        "executeOnce": false,
+        "command": "=mkdir -p /files/Duplicates/ && mv \"{{ $json.container_path }}\" /files/Duplicates/"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        -112
+      ],
+      "id": "324f1d93-d9c5-4986-8fe3-723b95d386b3",
+      "name": "Mover archivos duplicados"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -304,
+        -32
+      ],
+      "id": "7855b921-bac1-42d2-be81-f231903725cf",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        []
+      ]
+    },
+    "Execute Command": {
+      "main": [
+        [
+          {
+            "node": "Convertir rutas del contenedor a rutas del host",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir rutas del contenedor a rutas del host": {
+      "main": [
+        [
+          {
+            "node": "Obtener duplicados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Crear una lista plana de duplicados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener duplicados": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear una lista plana de duplicados": {
+      "main": [
+        [
+          {
+            "node": "Convertir de host path a container path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir de host path a container path": {
+      "main": [
+        [
+          {
+            "node": "Mover archivos duplicados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mover archivos duplicados": {
+      "main": [
+        [
+          {
+            "node": "Eliminar archivo duplicados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Execute Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "89698fc8-4307-4975-926b-cb28b3b2a8c2",
+  "meta": {
+    "instanceId": "392457516b67fee8cf106e661bab1c4585dab24a2825a6f02838bdf57249ee4b"
+  },
+  "id": "kcMBNApXk2pMtm5B",
+  "tags": []
+}
